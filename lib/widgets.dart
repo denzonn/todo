@@ -32,13 +32,22 @@ class TaskTile extends StatelessWidget {
     return Dismissible(
       key: ValueKey(task.id),
       background: Container(color: Colors.red),
+      secondaryBackground: Container(color: Colors.red),
       onDismissed: (_) async {
         onDeleted();
         final messenger = ScaffoldMessenger.of(context);
         try {
           await Db.delete(task.id!);
-          messenger
-              .showSnackBar(const SnackBar(content: Text('Tugas dihapus')));
+          messenger.showSnackBar(SnackBar(
+            content: const Text('Tugas dihapus'),
+            action: SnackBarAction(
+              label: 'Batal',
+              onPressed: () async {
+                await Db.insert(task);
+                onChanged();
+              },
+            ),
+          ));
         } finally {
           onChanged();
         }
@@ -60,6 +69,29 @@ class TaskTile extends StatelessWidget {
                 ? const TextStyle(decoration: TextDecoration.lineThrough)
                 : null),
         subtitle: subtitle.isEmpty ? null : Text(subtitle),
+        onLongPress: () async {
+          final ok = await showDialog<bool>(
+            context: context,
+            builder: (c) => AlertDialog(
+              title: const Text('Hapus tugas ini?'),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(c, false),
+                    child: const Text('Batal')),
+                TextButton(
+                    onPressed: () => Navigator.pop(c, true),
+                    child: const Text('Hapus')),
+              ],
+            ),
+          );
+          if (ok != true) return;
+          onDeleted();
+          try {
+            await Db.delete(task.id!);
+          } finally {
+            onChanged();
+          }
+        },
         onTap: () async {
           final changed = await Navigator.push<bool>(
               context,

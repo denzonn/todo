@@ -37,8 +37,12 @@ class Notif {
 
   static Future<void> requestPermissions() async {
     if (!_ready) return;
-    await _android?.requestNotificationsPermission();
-    await _android?.requestExactAlarmsPermission();
+    try {
+      await _android?.requestNotificationsPermission();
+      await _android?.requestExactAlarmsPermission();
+    } catch (e) {
+      debugPrint('Notif.requestPermissions gagal: $e');
+    }
   }
 
   static Future<void> sync(Task t) async {
@@ -46,7 +50,10 @@ class Notif {
     await cancel(t.id!);
     final at = scheduleAt(t, DateTime.now());
     if (at == null) return;
-    final due = DateFormat('HH:mm').format(t.dueAt!);
+    final d = t.dueAt!;
+    final sameDay = d.year == at.year && d.month == at.month && d.day == at.day;
+    final due = DateFormat(sameDay ? 'HH:mm' : 'EEE d MMM HH:mm', 'id_ID')
+        .format(d);
     final note = t.note == null || t.note!.isEmpty ? '' : '\n${t.note}';
     Future<void> schedule(AndroidScheduleMode mode) => _plugin.zonedSchedule(
           id: t.id!,

@@ -23,6 +23,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
   late int _priority = widget.task?.priority ?? 1;
   String? _category;
   int? _remind;
+  bool _saving = false;
 
   @override
   void initState() {
@@ -65,7 +66,8 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
   }
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_saving || !_formKey.currentState!.validate()) return;
+    _saving = true;
     final old = widget.task;
     final date = _date;
     final time = _time ?? const TimeOfDay(hour: 9, minute: 0);
@@ -83,10 +85,15 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
       done: old?.done ?? false,
       createdAt: old?.createdAt,
     );
-    if (old == null) {
-      await Db.insert(task);
-    } else {
-      await Db.update(task);
+    try {
+      if (old == null) {
+        await Db.insert(task);
+      } else {
+        await Db.update(task);
+      }
+    } catch (_) {
+      _saving = false;
+      rethrow;
     }
     if (mounted) Navigator.pop(context, true);
   }
@@ -106,7 +113,8 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
         ],
       ),
     );
-    if (ok != true) return;
+    if (ok != true || _saving) return;
+    _saving = true;
     await Db.delete(widget.task!.id!);
     if (mounted) Navigator.pop(context, true);
   }
@@ -122,7 +130,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
             IconButton(
                 icon: const Icon(Icons.delete),
                 tooltip: 'Hapus',
-                onPressed: _delete),
+                onPressed: _saving ? null : _delete),
         ],
       ),
       body: Form(
@@ -204,7 +212,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                   _date == null ? null : (v) => setState(() => _remind = v),
             ),
             const SizedBox(height: 24),
-            FilledButton(onPressed: _save, child: const Text('Simpan')),
+            FilledButton(onPressed: _saving ? null : _save, child: const Text('Simpan')),
           ],
         ),
       ),

@@ -3,7 +3,7 @@
 Aplikasi todo + planner Android untuk dipakai sendiri. Data di HP, bisa offline, pengingat muncul di status bar.
 
 ## Fase 0: Persiapan
-- [x] `flutter create` project (package `com.todoplanner.app`, platform android)
+- [x] `flutter create` project (package `com.todoplanner.todoplanner`, platform android)
 - [x] Tambah dependency: sqflite, path, flutter_local_notifications, timezone, flutter_timezone, table_calendar, intl
 - [x] Setup AndroidManifest (izin notifikasi, exact alarm, boot) + desugaring
 - [ ] `flutter run` jalan di HP

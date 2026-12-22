@@ -59,7 +59,7 @@ class _TodayScreenState extends State<TodayScreen> {
   Widget build(BuildContext context) {
     return ListView(children: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(16, 48, 16, 8),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
         child: Text(DateFormat('EEEE, d MMMM', 'id_ID').format(DateTime.now()),
             style: Theme.of(context).textTheme.headlineSmall),
       ),

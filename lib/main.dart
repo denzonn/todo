@@ -38,16 +38,20 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _index = 0;
   int _reload = 0;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      await Notif.requestPermissions();
       final prefs = await SharedPreferences.getInstance();
+      if (!(prefs.getBool('perm_asked') ?? false)) {
+        await prefs.setBool('perm_asked', true);
+        await Notif.requestPermissions();
+      }
       if (prefs.getBool('battery_hint') ?? false) return;
       await prefs.setBool('battery_hint', true);
       if (!mounted) return;
@@ -65,19 +69,34 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) setState(() => _reload++);
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: switch (_index) {
-        0 => TodayScreen(key: ValueKey(_reload)),
-        1 => CalendarScreen(key: ValueKey(_reload)),
-        _ => AllScreen(key: ValueKey(_reload)),
-      },
+      body: SafeArea(
+        child: switch (_index) {
+          0 => TodayScreen(key: ValueKey(_reload)),
+          1 => CalendarScreen(key: ValueKey(_reload)),
+          _ => AllScreen(key: ValueKey(_reload)),
+        },
+      ),
       floatingActionButton: _index == 1
           ? null
           : FloatingActionButton(
               onPressed: () async {
                 final saved = await Navigator.push<bool>(context,
-                    MaterialPageRoute(builder: (_) => const TaskFormScreen()));
+                    MaterialPageRoute(
+                        builder: (_) => TaskFormScreen(
+                            initialDate: _index == 0 ? DateTime.now() : null)));
                 if (saved == true) setState(() => _reload++);
               },
               child: const Icon(Icons.add),
