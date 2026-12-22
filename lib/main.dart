@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'db.dart';
 import 'screens/all.dart';
 import 'screens/task_form.dart';
+import 'screens/today.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -40,9 +41,11 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: _index == 2
-          ? AllScreen(key: ValueKey(_reload))
-          : Center(child: Text(_tabs[_index])),
+      body: switch (_index) {
+        0 => TodayScreen(key: ValueKey(_reload)),
+        2 => AllScreen(key: ValueKey(_reload)),
+        _ => Center(child: Text(_tabs[_index])),
+      },
       floatingActionButton: FloatingActionButton(
         onPressed: () async {
           final saved = await Navigator.push<bool>(context,
