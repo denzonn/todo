@@ -1,7 +1,10 @@
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'db.dart';
+import 'notifications.dart';
 import 'screens/all.dart';
 import 'screens/calendar.dart';
 import 'screens/task_form.dart';
@@ -11,6 +14,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('id_ID');
   await Db.init();
+  await Notif.init();
   runApp(const TodoApp());
 }
 
@@ -37,6 +41,28 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
   int _reload = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await Notif.requestPermissions();
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool('battery_hint') ?? false) return;
+      await prefs.setBool('battery_hint', true);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (c) => AlertDialog(
+          content: const Text(
+              'Agar pengingat tidak telat, matikan penghemat baterai untuk TodoPlanner (Setelan → Aplikasi → TodoPlanner → Baterai → Tanpa batasan).'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c), child: const Text('OK'))
+          ],
+        ),
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
