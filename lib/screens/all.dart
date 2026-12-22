@@ -63,7 +63,13 @@ class _AllScreenState extends State<AllScreen> {
             ? const Center(child: Text('Belum ada tugas'))
             : ListView(children: [
                 for (final t in shown)
-                  TaskTile(key: ValueKey(t.id), task: t, onChanged: _load),
+                  TaskTile(
+                    key: ValueKey(t.id),
+                    task: t,
+                    onChanged: _load,
+                    onDeleted: () =>
+                        setState(() => _tasks.removeWhere((x) => x.id == t.id)),
+                  ),
               ]),
       ),
     ]);

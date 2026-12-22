@@ -9,10 +9,18 @@ Color priorityColor(int p) =>
     const [Colors.green, Colors.orange, Colors.red][p.clamp(0, 2)];
 
 class TaskTile extends StatelessWidget {
-  const TaskTile({super.key, required this.task, required this.onChanged});
+  const TaskTile({
+    super.key,
+    required this.task,
+    required this.onChanged,
+    required this.onDeleted,
+  });
 
   final Task task;
   final VoidCallback onChanged;
+
+  /// Dipanggil sinkron saat digeser; parent wajib langsung membuang tile dari list-nya.
+  final VoidCallback onDeleted;
 
   @override
   Widget build(BuildContext context) {
@@ -25,10 +33,15 @@ class TaskTile extends StatelessWidget {
       key: ValueKey(task.id),
       background: Container(color: Colors.red),
       onDismissed: (_) async {
+        onDeleted();
         final messenger = ScaffoldMessenger.of(context);
-        await Db.delete(task.id!);
-        messenger.showSnackBar(const SnackBar(content: Text('Tugas dihapus')));
-        onChanged();
+        try {
+          await Db.delete(task.id!);
+          messenger
+              .showSnackBar(const SnackBar(content: Text('Tugas dihapus')));
+        } finally {
+          onChanged();
+        }
       },
       child: ListTile(
         leading: Row(mainAxisSize: MainAxisSize.min, children: [

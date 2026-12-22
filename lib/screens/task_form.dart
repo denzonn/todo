@@ -56,6 +56,10 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
     final t = await showTimePicker(
       context: context,
       initialTime: _time ?? const TimeOfDay(hour: 9, minute: 0),
+      builder: (c, child) => MediaQuery(
+        data: MediaQuery.of(c).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
     );
     if (t != null) setState(() => _time = t);
   }
@@ -149,7 +153,9 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
               const SizedBox(width: 8),
               OutlinedButton.icon(
                 icon: const Icon(Icons.schedule),
-                label: Text(_time?.format(context) ?? 'Jam'),
+                label: Text(_time == null
+                    ? 'Jam'
+                    : '${_time!.hour.toString().padLeft(2, '0')}:${_time!.minute.toString().padLeft(2, '0')}'),
                 onPressed: _pickTime,
               ),
               if (_date != null)
