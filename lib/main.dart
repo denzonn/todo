@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'db.dart';
 import 'screens/all.dart';
+import 'screens/calendar.dart';
 import 'screens/task_form.dart';
 import 'screens/today.dart';
 
@@ -34,7 +35,6 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
-  static const _tabs = ['Hari Ini', 'Kalender', 'Semua'];
   int _index = 0;
   int _reload = 0;
 
@@ -43,17 +43,19 @@ class _HomeShellState extends State<HomeShell> {
     return Scaffold(
       body: switch (_index) {
         0 => TodayScreen(key: ValueKey(_reload)),
-        2 => AllScreen(key: ValueKey(_reload)),
-        _ => Center(child: Text(_tabs[_index])),
+        1 => CalendarScreen(key: ValueKey(_reload)),
+        _ => AllScreen(key: ValueKey(_reload)),
       },
-      floatingActionButton: FloatingActionButton(
-        onPressed: () async {
-          final saved = await Navigator.push<bool>(context,
-              MaterialPageRoute(builder: (_) => const TaskFormScreen()));
-          if (saved == true) setState(() => _reload++);
-        },
-        child: const Icon(Icons.add),
-      ),
+      floatingActionButton: _index == 1
+          ? null
+          : FloatingActionButton(
+              onPressed: () async {
+                final saved = await Navigator.push<bool>(context,
+                    MaterialPageRoute(builder: (_) => const TaskFormScreen()));
+                if (saved == true) setState(() => _reload++);
+              },
+              child: const Icon(Icons.add),
+            ),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _index,
         onTap: (i) => setState(() => _index = i),
