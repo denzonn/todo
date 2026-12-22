@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:intl/intl.dart';
@@ -20,13 +22,17 @@ class Notif {
           AndroidFlutterLocalNotificationsPlugin>();
 
   static Future<void> init() async {
-    tzdata.initializeTimeZones();
-    tz.setLocalLocation(tz.getLocation(
-        (await FlutterTimezone.getLocalTimezone()).identifier));
-    await _plugin.initialize(
-        settings: const InitializationSettings(
-            android: AndroidInitializationSettings('@mipmap/ic_launcher')));
-    _ready = true;
+    try {
+      tzdata.initializeTimeZones();
+      tz.setLocalLocation(tz.getLocation(
+          (await FlutterTimezone.getLocalTimezone()).identifier));
+      await _plugin.initialize(
+          settings: const InitializationSettings(
+              android: AndroidInitializationSettings('@mipmap/ic_launcher')));
+      _ready = true;
+    } catch (e) {
+      debugPrint('Notif.init gagal: $e');
+    }
   }
 
   static Future<void> requestPermissions() async {
@@ -42,19 +48,35 @@ class Notif {
     if (at == null) return;
     final due = DateFormat('HH:mm').format(t.dueAt!);
     final note = t.note == null || t.note!.isEmpty ? '' : '\n${t.note}';
-    await _plugin.zonedSchedule(
-      id: t.id!,
-      title: t.title,
-      body: 'Jatuh tempo $due$note',
-      scheduledDate: tz.TZDateTime.from(at, tz.local),
-      notificationDetails: const NotificationDetails(
-          android: AndroidNotificationDetails('pengingat', 'Pengingat Tugas',
-              importance: Importance.high, priority: Priority.high)),
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-    );
+    Future<void> schedule(AndroidScheduleMode mode) => _plugin.zonedSchedule(
+          id: t.id!,
+          title: t.title,
+          body: 'Jatuh tempo $due$note',
+          scheduledDate: tz.TZDateTime.from(at, tz.local),
+          notificationDetails: const NotificationDetails(
+              android: AndroidNotificationDetails(
+                  'pengingat', 'Pengingat Tugas',
+                  importance: Importance.high, priority: Priority.high)),
+          androidScheduleMode: mode,
+        );
+    try {
+      try {
+        await schedule(AndroidScheduleMode.exactAllowWhileIdle);
+      } on PlatformException catch (e) {
+        if (e.code != 'exact_alarms_not_permitted') rethrow;
+        await schedule(AndroidScheduleMode.inexactAllowWhileIdle);
+      }
+    } catch (e) {
+      debugPrint('Notif.sync gagal: $e');
+    }
   }
 
   static Future<void> cancel(int id) async {
-    if (_ready) await _plugin.cancel(id: id);
+    if (!_ready) return;
+    try {
+      await _plugin.cancel(id: id);
+    } catch (e) {
+      debugPrint('Notif.cancel gagal: $e');
+    }
   }
 }
