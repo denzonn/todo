@@ -1,0 +1,60 @@
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'db.dart';
+import 'screens/task_form.dart';
+import 'task.dart';
+
+Color priorityColor(int p) =>
+    const [Colors.green, Colors.orange, Colors.red][p.clamp(0, 2)];
+
+class TaskTile extends StatelessWidget {
+  const TaskTile({super.key, required this.task, required this.onChanged});
+
+  final Task task;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final due = task.dueAt;
+    final subtitle = [
+      if (due != null) DateFormat('EEE, d MMM yyyy HH:mm', 'id_ID').format(due),
+      if (task.category != null) task.category!,
+    ].join(' · ');
+    return Dismissible(
+      key: ValueKey(task.id),
+      background: Container(color: Colors.red),
+      onDismissed: (_) async {
+        final messenger = ScaffoldMessenger.of(context);
+        await Db.delete(task.id!);
+        messenger.showSnackBar(const SnackBar(content: Text('Tugas dihapus')));
+        onChanged();
+      },
+      child: ListTile(
+        leading: Row(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+              width: 6, height: 40, color: priorityColor(task.priority)),
+          Checkbox(
+            value: task.done,
+            onChanged: (v) async {
+              await Db.update(task.copyWith(done: v ?? false));
+              onChanged();
+            },
+          ),
+        ]),
+        title: Text(task.title,
+            style: task.done
+                ? const TextStyle(decoration: TextDecoration.lineThrough)
+                : null),
+        subtitle: subtitle.isEmpty ? null : Text(subtitle),
+        onTap: () async {
+          final changed = await Navigator.push<bool>(
+              context,
+              MaterialPageRoute(
+                  builder: (_) => TaskFormScreen(task: task)));
+          if (changed == true) onChanged();
+        },
+      ),
+    );
+  }
+}

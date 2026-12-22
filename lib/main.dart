@@ -1,9 +1,14 @@
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'db.dart';
+import 'screens/all.dart';
+import 'screens/task_form.dart';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('id_ID');
+  await Db.init();
   runApp(const TodoApp());
 }
 
@@ -30,11 +35,22 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   static const _tabs = ['Hari Ini', 'Kalender', 'Semua'];
   int _index = 0;
+  int _reload = 0;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Center(child: Text(_tabs[_index])),
+      body: _index == 2
+          ? AllScreen(key: ValueKey(_reload))
+          : Center(child: Text(_tabs[_index])),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () async {
+          final saved = await Navigator.push<bool>(context,
+              MaterialPageRoute(builder: (_) => const TaskFormScreen()));
+          if (saved == true) setState(() => _reload++);
+        },
+        child: const Icon(Icons.add),
+      ),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _index,
         onTap: (i) => setState(() => _index = i),
